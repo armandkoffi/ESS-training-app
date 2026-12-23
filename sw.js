@@ -1,5 +1,5 @@
 // Service worker : met l'application en cache pour un usage hors ligne.
-const CACHE = 'ess-learning-v3.0-680c108112';
+const CACHE = 'ess-learning-v3.0-1b1f9fc299';
 const FILES = ["./","index.html","contenu.bin","manifest.webmanifest","fonts/sg-400.woff2","fonts/sg-600.woff2","fonts/sg-700.woff2","fonts/sg-800.woff2","icons/apple-touch-icon.png","icons/favicon.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 // 'reload' : ne jamais installer un fichier périmé du cache du navigateur
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
