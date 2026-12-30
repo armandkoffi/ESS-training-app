@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0e8262">
+<title>ESS Learning</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon.png" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>@font-face{font-family:SG;src:url(fonts/sg-400.woff2) format("woff2")}@font-face{font-family:SG;src:url(fonts/sg-700.woff2) format("woff2");font-weight:700}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f8f5;color:#1d2b28;font:17px/1.5 SG,system-ui,sans-serif;padding:20px}
+main{background:#fff;border:1px solid #d4e2db;border-radius:16px;padding:26px;width:min(420px,100%)}img{width:56px;height:56px;border-radius:14px}h1{font-size:24px;margin:10px 0 4px}p{margin:.4em 0;color:#5a6b66}
+input{width:100%;font:600 18px ui-monospace,Menlo,Consolas,monospace;padding:12px;border:1px solid #9ba8a4;border-radius:10px;margin:12px 0}button{width:100%;min-height:48px;font:700 17px SG,system-ui,sans-serif;background:#0e8262;color:#fff;border:0;border-radius:10px}button:disabled{opacity:.6}#m{min-height:1.5em;color:#b83232}</style></head>
+<body><main id="l" hidden><img src="icons/icon-192.png" alt=""><h1>ESS Learning</h1><p>Accès personnel. Le mot de passe est demandé une seule fois sur cet appareil.</p>
+<form id="f"><label for="c">Mot de passe</label><input id="c" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required><button id="b">Ouvrir</button></form><p id="m" role="alert"></p></main>
+<script>(function(){'use strict';
+var $=function(i){return document.getElementById(i)},norm=function(s){return s.toLowerCase().replace(/[^a-z0-9]/g,'')},S=localStorage,data;
+var get=function(k){try{return S.getItem(k)}catch(e){return null}},set=function(k,v){try{S.setItem(k,v)}catch(e){}};
+var hex=function(u){return Array.from(u,function(x){return x.toString(16).padStart(2,'0')}).join('')},un=function(h){return new Uint8Array(h.match(/../g).map(function(x){return parseInt(x,16)}))};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+async function load(){if(!data){var r=await fetch('contenu.bin');if(!r.ok)throw new Error('net');data=new Uint8Array(await r.arrayBuffer())}return data}
+async function open(raw){var k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(16,28)},k,data.slice(28)))}
+async function derive(p){var b=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:data.slice(0,16),iterations:600000},b,256))}
+function start(html){document.open();document.write(html);document.close()}
+async function tryPass(p){await load();var raw=await derive(p),h=await open(raw);set('ess2.cle',p);set('ess2.k',hex(data.slice(0,16))+':'+hex(raw));start(h)}
+function ask(t){$('l').hidden=false;$('m').textContent=t||''}
+$('f').addEventListener('submit',async function(e){e.preventDefault();$('b').disabled=true;$('m').textContent='';try{await tryPass(norm($('c').value))}catch(x){ask(x&&(x.message==='net'||x.name==='TypeError')?'Contenu pas encore téléchargé : connecte-toi une fois à Internet.':'Mot de passe incorrect.')}var b=$('b');if(b)b.disabled=false});
+(async function(){var m=/^#cle=([\w-]+)/.exec(location.hash),p=m?norm(m[1]):get('ess2.cle');if(m)history.replaceState(null,'',location.pathname);
+try{await load();var k=(get('ess2.k')||'').split(':');if(!m&&k.length===2&&k[0]===hex(data.slice(0,16)))return start(await open(un(k[1])))}catch(e){}
+if(!p)return ask();try{await tryPass(p)}catch(e){ask(e&&(e.message==='net'||e.name==='TypeError')?'Contenu pas encore téléchargé : connecte-toi une fois à Internet.':'Mot de passe incorrect ou modifié.')}})();
+})()</script></body></html>
